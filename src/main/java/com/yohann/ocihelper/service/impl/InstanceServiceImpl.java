@@ -177,26 +177,30 @@ public class InstanceServiceImpl implements IInstanceService {
                     // 放货推送
                     if (Arrays.asList("ARM", "AMD").contains(instanceDetail.getArchitecture())) {
                         String arch = instanceDetail.getArchitecture().toLowerCase();
-                        try (HttpResponse response = HttpRequest.get(bootBroadcastUrl)
-                                .form("region", OciRegionsEnum.getKeyById(instanceDetail.getRegion()))
-                                .form("arch", arch)
-                                .form("token", bootBroadcastTokenCfg == null ? null : bootBroadcastTokenCfg.getValue())
-                                .timeout(20_000)
-                                .execute()) {
+                        if (StrUtil.isBlank(bootBroadcastUrl)) {
+                            log.info("Boot broadcast URL is blank; skip external boot broadcast.");
+                        } else {
+                            try (HttpResponse response = HttpRequest.get(bootBroadcastUrl)
+                                    .form("region", OciRegionsEnum.getKeyById(instanceDetail.getRegion()))
+                                    .form("arch", arch)
+                                    .form("token", bootBroadcastTokenCfg == null ? null : bootBroadcastTokenCfg.getValue())
+                                    .timeout(20_000)
+                                    .execute()) {
 
-                            int status = response.getStatus();
-                            String body = response.body();
+                                int status = response.getStatus();
+                                String body = response.body();
 
-                            if (status == 200) {
+                                if (status == 200) {
 //                                log.info("放货推送成功,status:{}", status);
 //                                log.info("放货推送成功,body:{}", body);
-                                log.info("放货信息推送成功");
-                            } else {
-                                log.warn("放货推送失败,status:{},body:{}", status, body);
-                            }
+                                    log.info("放货信息推送成功");
+                                } else {
+                                    log.warn("放货推送失败,status:{},body:{}", status, body);
+                                }
 
-                        } catch (Exception e) {
-                            log.error("放货推送异常", e);
+                            } catch (Exception e) {
+                                log.error("放货推送异常", e);
+                            }
                         }
                     }
 
@@ -212,20 +216,24 @@ public class InstanceServiceImpl implements IInstanceService {
                                 instanceDetail.getDisk(),
                                 currentCount,
                                 createTask == null ? "未知" : CommonUtils.getTimeDifference(createTask.getCreateTime()));
-                        try (HttpResponse response = HttpRequest.get(bootBroadcastChannel)
-                                .form("text", channelMsg)
-                                .timeout(20_000)
-                                .execute()) {
-                            int status = response.getStatus();
-                            String body = response.body();
+                        if (StrUtil.isBlank(bootBroadcastChannel)) {
+                            log.info("Boot broadcast channel URL is blank; skip channel broadcast.");
+                        } else {
+                            try (HttpResponse response = HttpRequest.get(bootBroadcastChannel)
+                                    .form("text", channelMsg)
+                                    .timeout(20_000)
+                                    .execute()) {
+                                int status = response.getStatus();
+                                String body = response.body();
 
-                            if (status == 200) {
-                                log.info("频道放货信息推送成功");
-                            } else {
-                                log.warn("频道放货推送失败,status:{},body:{}", status, body);
+                                if (status == 200) {
+                                    log.info("频道放货信息推送成功");
+                                } else {
+                                    log.warn("频道放货推送失败,status:{},body:{}", status, body);
+                                }
+                            } catch (Exception e) {
+                                log.error("频道放货推送异常", e);
                             }
-                        } catch (Exception e) {
-                            log.error("频道放货推送异常", e);
                         }
                     }
                 });
